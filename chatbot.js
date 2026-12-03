@@ -5,6 +5,8 @@ const tokenEndpoint = "https://default0f1fb691239348df971c93aa52a956.00.environm
 let webChatInstance = null;
 let directLineUrl = null;
 let lastFocusedElement = null; // element to restore focus to when the popup closes
+let chatRequested = false;
+let chatStarted = false;
 
 function getFocusableElements(container) {
   const selector = [
@@ -166,6 +168,15 @@ async function restartConversation() {
   }
 }
 
+function openChat() {
+  showChat();
+  chatRequested = true;
+  if (window.WebChat && !chatStarted) {
+    chatStarted = true;
+    initializeChat();
+  }
+}
+
 async function initializeChat() {
   try {
     const response = await fetch(regionalChannelSettingsURL);
@@ -206,8 +217,10 @@ function injectChatbot() {
     const webchatScript = document.createElement('script');
     webchatScript.src = "https://cdn.botframework.com/botframework-webchat/latest/webchat.js";
     webchatScript.onload = () => {
-        // Once the Web Chat library is loaded, proceed with initialization
+      if (chatRequested && !chatStarted) {
+        chatStarted = true;
         initializeChat();
+      }
     };
     document.head.appendChild(webchatScript);
 
@@ -484,7 +497,7 @@ function injectChatbot() {
     root.style.setProperty('--header-textColor', styleOptions.suggestedActionTextColor);
     
     // Attach event listeners using the IDs now that they exist
-    document.getElementById("open-chat").onclick = showChat;
+    document.getElementById("open-chat").onclick = openChat;
     document.getElementById("close-button").onclick = hideChat;
     document.getElementById("restart-button").onclick = restartConversation;
 
@@ -516,6 +529,6 @@ if (document.readyState === 'loading') {
 }
 
 // Expose functions globally for debugging/manual control if needed
-window.showChatbot = showChat;
+window.showChatbot = openChat;
 window.hideChatbot = hideChat;
 window.restartChatbotConversation = restartConversation;
